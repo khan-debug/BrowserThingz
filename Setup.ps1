@@ -79,6 +79,13 @@ $ExtChromium = @(
     @{ Name = "Privacy Badger";     Id = "pkehgijcmpdhfbdbbnkijodmdjhbjlgp" },
     @{ Name = "ClearURLs";          Id = "lckanjgmijmafbedllaakclkaicjfmnk" }
 )
+# Edge uses its OWN store/update URL. IDs below are from memory (Edge Add-ons) - $null = no known ID, manual install only.
+$EdgeUpdateUrl = "https://edge.microsoft.com/extensionwebstorebase/v1/crx"
+$ExtEdge = @(
+    @{ Name = "uBlock Origin";  Id = "odfafepnkmbhccpbejgmiehpchacaeak" },
+    @{ Name = "Privacy Badger"; Id = "mkejgcgkdlddbggjhfpoebkbbaabhaee" },
+    @{ Name = "ClearURLs";      Id = $null }
+)
 $ExtGecko = @(
     @{ Name = "uBlock Origin"; Id = "uBlock0@raymondhill.net";                   Slug = "ublock-origin" },
     @{ Name = "Privacy Badger"; Id = "jid1-MnnxcxisBPnSXQ@jetpack";               Slug = "privacy-badger17" },
@@ -89,10 +96,10 @@ $ExtGecko = @(
 # ---- password managers (offered when a browser's built-in one is turned off) ----
 # IDs are from memory - verify in the browser's extension page after install.
 $PasswordManagers = [ordered]@{
-    "Bitwarden"  = @{ Name = "Bitwarden";   Note = "free, account, open source";                     Chromium = "nngceckbapebfimnlniiiahkandclblb"; Gecko = "{446900e4-71c2-419f-a6a7-df9c091e268b}";          Slug = "bitwarden-password-manager";    Desktop = $null }
-    "ProtonPass" = @{ Name = "Proton Pass"; Note = "free tier, Proton account";                      Chromium = "ghmbeldphafepmbegfdlkpapadhbakde"; Gecko = "78272b6fa58f4a1abaac99321d503a20@proton.me";       Slug = "proton-pass";                   Desktop = $null }
-    "1Password"  = @{ Name = "1Password";   Note = "paid, account";                                  Chromium = "aeblfdkhhhdcdjpifhhbdiojplfjncoa"; Gecko = "{d634138d-c276-4fc8-924b-40a0ea21d284}";          Slug = "1password-x-password-manager";  Desktop = $null }
-    "KeePassXC"  = @{ Name = "KeePassXC";   Note = "NO account, local file (also installs desktop app)"; Chromium = "oboonakemofpalcgghocfoadofidjkkk"; Gecko = "keepassxc-browser@keepassxc.org";       Slug = "keepassxc-browser";             Desktop = "KeePassXC" }
+    "Bitwarden"  = @{ Name = "Bitwarden";   Note = "free, account, open source";                     Chromium = "nngceckbapebfimnlniiiahkandclblb"; Edge = "jbkfoedolllekgbhcbcoahefnbanhhlh"; Gecko = "{446900e4-71c2-419f-a6a7-df9c091e268b}";          Slug = "bitwarden-password-manager";    Desktop = $null }
+    "ProtonPass" = @{ Name = "Proton Pass"; Note = "free tier, Proton account";                      Chromium = "ghmbeldphafepmbegfdlkpapadhbakde"; Edge = $null; Gecko = "78272b6fa58f4a1abaac99321d503a20@proton.me";       Slug = "proton-pass";                   Desktop = $null }
+    "1Password"  = @{ Name = "1Password";   Note = "paid, account";                                  Chromium = "aeblfdkhhhdcdjpifhhbdiojplfjncoa"; Edge = "dppgmdbiimibapkepcbdbmkaabgiofem"; Gecko = "{d634138d-c276-4fc8-924b-40a0ea21d284}";          Slug = "1password-x-password-manager";  Desktop = $null }
+    "KeePassXC"  = @{ Name = "KeePassXC";   Note = "NO account, local file (also installs desktop app)"; Chromium = "oboonakemofpalcgghocfoadofidjkkk"; Edge = "pdffhmdngciaglkoonimfcmckehcexjp"; Gecko = "keepassxc-browser@keepassxc.org";       Slug = "keepassxc-browser";             Desktop = "KeePassXC" }
 }
 $script:PM       = $null
 $script:PMChosen = $false
@@ -123,6 +130,11 @@ $CommonChromium = [ordered]@{
     AutofillCreditCardEnabled                = $false
     AutofillAddressEnabled                   = $false
     PasswordManagerEnabled                   = $false
+    # Clean start page: blank new tab and home page = no shortcuts, widgets, AI cards or wallpaper
+    NewTabPageLocation                       = "about:blank"
+    HomepageLocation                         = "about:blank"
+    HomepageIsNewTabPage                     = $false
+    ShowHomeButton                           = $false
     # Sync + browser sign-in are intentionally NOT blocked (Edge/Chrome break without sign-in)
 }
 
@@ -155,6 +167,17 @@ $EdgePolicies = Merge-Policies $CommonChromium ([ordered]@{
     ShowMicrosoftRewards                  = $false
     NewTabPageContentEnabled              = $false
     Microsoft365CopilotChatIconEnabled    = $false
+    EdgeEntraCopilotPageContext           = $false
+    CopilotPageContext                    = $false
+    ComposeInlineEnabled                  = $false
+    TextPredictionEnabled                 = $false
+    EdgeWorkspacesEnabled                 = $false
+    ShowAcrobatSubscriptionButton         = $false
+    EdgeAssetDeliveryServiceEnabled       = $false
+    NewTabPageQuickLinksEnabled           = $false
+    NewTabPageHideDefaultTopSites         = $true
+    NewTabPageAllowedBackgroundTypes      = 1
+    GenAILocalFoundationalModelSettings   = 1
 })
 
 $VivaldiPolicies = Merge-Policies $CommonChromium ([ordered]@{
@@ -419,14 +442,14 @@ function Remove-RegPolicies([string]$Path) {
     if (Test-Path $Path) { Remove-Item $Path -Recurse -Force; Write-Host "  removed $Path" }
     else { Write-Host "  nothing to remove at $Path" }
 }
-function Set-ExtensionForcelist([string]$Path, $List) {
+function Set-ExtensionForcelist([string]$Path, $List, [string]$Url) {
     $sub = Join-Path $Path "ExtensionInstallForcelist"
     if (Test-Path $sub) { Remove-Item $sub -Recurse -Force }
     if (-not $List -or @($List).Count -eq 0) { return }
     New-Item -Path $sub -Force | Out-Null
     $i = 1
     foreach ($e in $List) {
-        New-ItemProperty -Path $sub -Name "$i" -Value ("{0};{1}" -f $e.Id, $CwsUpdateUrl) -PropertyType String -Force | Out-Null
+        New-ItemProperty -Path $sub -Name "$i" -Value ("{0};{1}" -f $e.Id, $Url) -PropertyType String -Force | Out-Null
         Write-Host "  extension: $($e.Name)"
         $i++
     }
@@ -505,6 +528,28 @@ function Restore-Backup {
 # =====================================================================
 #  HARDEN / DEBLOAT
 # =====================================================================
+function Show-ManualExtensions($h, $want) {
+    if (-not $want -or @($want).Count -eq 0) { return }
+    $isEdge = ($h.Name -eq 'Edge')
+    $page = if ($isEdge) { "edge://extensions" } else { "chrome://extensions" }
+    Write-Host "  Extensions can't always be force-installed on a PC that isn't domain-joined." -ForegroundColor Yellow
+    Write-Host "  After restarting $($h.Name), check $page. Anything missing, install by hand:" -ForegroundColor Yellow
+    $urls = @()
+    foreach ($e in $want) {
+        if ($isEdge) { $url = "https://microsoftedge.microsoft.com/addons/search/" + [uri]::EscapeDataString($e.Name) }
+        else         { $url = "https://chromewebstore.google.com/detail/$($e.Id)" }
+        Write-Host ("    {0,-22} {1}" -f $e.Name, $url)
+        $urls += $url
+    }
+    if (-not $script:Auto -and (Ask-Yes "Open these pages now?" $false $false)) {
+        foreach ($u in $urls) {
+            # explorer.exe opens them un-elevated (this window is admin; an elevated browser is a bad idea)
+            if ($isEdge) { Start-Process explorer.exe "microsoft-edge:$u" } else { Start-Process explorer.exe $u }
+            Start-Sleep -Milliseconds 700
+        }
+    }
+}
+
 function Get-PasswordManagerChoice {
     if ($script:PMChosen) { return $script:PM }
     $script:PMChosen = $true
@@ -547,10 +592,13 @@ function Apply-Chromium($h, [bool]$wipe, [bool]$privExt, $pm) {
         foreach ($t in $ChromiumWipeTypes) { New-ItemProperty -Path $wsub -Name "$i" -Value $t -PropertyType String -Force | Out-Null; $i++ }
         Write-Host "  wipe on close: $($ChromiumWipeTypes -join ', ')"
     }
-    $list = @()
-    if ($privExt) { $list += $ExtChromium }
-    if ($pm)      { $list += @{ Name = $pm.Name; Id = $pm.Chromium } }
-    Set-ExtensionForcelist $h.Path $list
+    $isEdge = ($h.Name -eq 'Edge')
+    $want = @()
+    if ($privExt) { $want += $(if ($isEdge) { $ExtEdge } else { $ExtChromium }) }
+    if ($pm)      { $want += @{ Name = $pm.Name; Id = $(if ($isEdge) { $pm.Edge } else { $pm.Chromium }) } }
+    $list = @($want | Where-Object { $_.Id })
+    Set-ExtensionForcelist $h.Path $list $(if ($isEdge) { $EdgeUpdateUrl } else { $CwsUpdateUrl })
+    Show-ManualExtensions $h $want
 }
 
 function Apply-Gecko($h, [bool]$wipe, [bool]$privExt, $pm) {
@@ -608,7 +656,7 @@ function Invoke-Harden([string]$Key) {
     switch ($Key) {
         'Vivaldi' { Write-Host "  NOTE: turn on tracker blocking in Vivaldi: Settings > Privacy > Tracker and Ad Blocking > Block Trackers and Ads. Policies can't force it." -ForegroundColor Yellow }
         'Chrome'  { Write-Host "  NOTE: Chrome is limited to policies + extensions. Check chrome://policy and chrome://extensions after restart." -ForegroundColor Yellow }
-        'Edge'    { Write-Host "  NOTE: check edge://policy. If extensions don't auto-install, add them once from the store." -ForegroundColor Yellow }
+        'Edge'    { Write-Host "  NOTE: check edge://policy. Blank new tab/home page is set; Edge Add-ons IDs are unverified." -ForegroundColor Yellow }
     }
 }
 

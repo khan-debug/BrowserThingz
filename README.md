@@ -4,7 +4,7 @@ Install private browsers, harden/debloat the rest, pick a password manager. One 
 
 | | Windows 10/11 | Linux |
 |---|---|---|
-| Files | `Setup.ps1` | `setup.sh` + `browserthingz.py` |
+| Files | `Setup.ps1` | `Setup.sh` + `Browserthingz.py` |
 | Needs | PowerShell 5.1+, admin | `python3` (auto-installed), sudo |
 | Installs via | winget, else Chocolatey | distro/vendor repo, AUR, Flatpak, GitHub |
 | Policies via | registry (`HKLM\SOFTWARE\Policies`) + Firefox `policies.json` | JSON files in `/etc/.../policies/managed/` |
@@ -20,7 +20,7 @@ irm https://raw.githubusercontent.com/khan-debug/BrowserThingz/refs/heads/main/S
 **Linux** (normal user, not root; sudo is called only when needed):
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/khan-debug/BrowserThingz/refs/heads/main/setup.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/khan-debug/BrowserThingz/refs/heads/main/Setup.sh)
 ```
 
 ## What it does
@@ -58,6 +58,10 @@ Sync and browser sign-in are **not** blocked in Edge, Chrome and Vivaldi. Brave 
 | Chrome | policies, WebRTC IP leak policy, Privacy Sandbox off | same extensions |
 | Vivaldi | policies, WebRTC policy | turn on its tracker blocker yourself |
 | Firefox / Zen | your Firefox list (`policies.json`) | uBlock Origin, Privacy Badger, CanvasBlocker, ClearURLs, fingerprinting protection |
+
+**Clean start page (Edge, Chrome, Vivaldi):** new tab and home page are set to a blank page (`about:blank`): no shortcuts, widgets, AI cards, news or wallpaper. Edge also gets its Copilot/sidebar/shopping/rewards/text-prediction policies turned off. Brave and Firefox/Zen are unchanged (Firefox/Zen already use a blank new tab).
+
+**Extensions in Edge/Chrome:** force-install can silently fail on a PC that isn't domain-joined. Edge needs its own store URL and IDs (Edge Add-ons, from memory, unverified). After applying, the tool prints each extension's name and store link, and on Windows offers to open the pages. Install any that didn't appear in `edge://extensions` / `chrome://extensions` by hand.
 
 Vivaldi: policies can't enable its blocker. Settings > Privacy > Tracker and Ad Blocking > Block Trackers and Ads.
 Chrome can't be made truly private. This only reduces tracking via policies and extensions.
@@ -117,9 +121,9 @@ Policy files:
 - Unattended:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/khan-debug/BrowserThingz/refs/heads/main/setup.sh | bash -s -- \
+curl -fsSL https://raw.githubusercontent.com/khan-debug/BrowserThingz/refs/heads/main/Setup.sh | bash -s -- \
   --install LibreWolf,Tor --debloat Brave,Firefox --wipe-on-close --password-manager KeePassXC
-./browserthingz.py --status      # or --undo, --restore, --dry-run
+./Browserthingz.py --status      # or --undo, --restore, --dry-run
 ```
 
 - Flags: `--install`, `--debloat`, `--wipe-on-close`, `--no-extensions`, `--password-manager`, `--undo`, `--restore`, `--status`, `--dry-run` (prints commands, changes nothing)

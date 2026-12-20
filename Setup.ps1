@@ -9,7 +9,14 @@
 $id = [Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     Write-Host "Need admin. Relaunching elevated..." -ForegroundColor Yellow
-    Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    # CHANGE THIS to your raw GitHub URL (used when script is run remotely via irm | iex)
+    $ScriptUrl = "https://raw.githubusercontent.com/khan-debug/browser-toolkit/main/BrowserToolkit.ps1"
+    if ($PSCommandPath) {
+        $args2 = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    } else {
+        $args2 = "-NoProfile -ExecutionPolicy Bypass -Command `"irm '$ScriptUrl' | iex`""
+    }
+    Start-Process powershell -Verb RunAs -ArgumentList $args2
     exit
 }
 

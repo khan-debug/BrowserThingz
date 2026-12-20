@@ -1,71 +1,74 @@
-# BrowserThingz
+BrowserThingz
 
-PowerShell menu tool for Windows:
-- Install private browsers: **LibreWolf**, **Helium**, **Tor Browser** (plus Brave)
-- Debloat **Brave**, **Firefox** (and **Edge**, list pending) using enterprise policies
-- Optional per-browser "keep my sign-ins / data" mode
-- Undo all debloat policies
+PowerShell menu tool for Windows 10/11.
 
-## Run (one line)
+Install private browsers: LibreWolf, Helium, Tor Browser, Mullvad Browser, Zen, Ungoogled Chromium
+Install others: Vivaldi, Brave, Firefox, Chrome (+ KeePassXC)
+Harden / debloat Brave, Edge, Chrome, Vivaldi, Firefox, Zen via enterprise policies
+Picks winget or Chocolatey automatically (offers to install Chocolatey if neither exists)
+Offers a password manager (Bitwarden, Proton Pass, 1Password, or KeePassXC with no account) to replace the built-in one
+Backup to your Downloads folder before every change, Restore and Undo
+Status screen, log file, unattended mode
+Run
 
-Open PowerShell (right-click > Run as administrator is best) and paste:
+Paste in PowerShell (admin is best; otherwise it asks for UAC and reopens elevated):
 
-```powershell
+powershell
 irm https://raw.githubusercontent.com/khan-debug/BrowserThingz/refs/heads/main/Setup.ps1 | iex
-```
 
-If you are not admin, the script asks for UAC and reopens itself elevated. The new window stays open (`-NoExit`) so you can read any output or errors.
+Local file:
 
-## Run (local file)
-
-```powershell
+powershell
 powershell -ExecutionPolicy Bypass -File .\Setup.ps1
-```
+Menu
+1) Install browsers        pick by number: 1,3  or  1-3  or  a (all)
+2) Harden / debloat        same selection style
+3) Status                  installed? policies active?
+4) Undo                    remove policies set by this tool
+5) Restore from backup     pick a backup folder from Downloads
+0) Exit
+Harden flow (per browser)
+Wipe browsing data every time you close it? (Brave, Vivaldi, Firefox, Zen; default No). No = you stay signed in to websites. Yes = cookies, history and cache are cleared on every close, in any of these browsers. Edge and Chrome are never asked and never wiped, because they break without staying signed in.
+Install uBlock + privacy extensions? (default Yes). Not asked for Brave and Vivaldi (native blockers). Helium, LibreWolf and Mullvad ship uBlock Origin already and aren't hardened by this tool.
+The browser's built-in password manager is always off (also in Brave, Edge, Chrome, Vivaldi). Browser sync and sign-in are not blocked in Edge, Chrome and Vivaldi (Edge/Chrome break without sign-in). Brave Sync (your list) and Firefox Accounts stay off. You pick a replacement once per run: Bitwarden, Proton Pass, 1Password, KeePassXC (no account, local file, installs the desktop app), or None. The browser extension is force-installed in every browser you harden, whatever you answered above.
 
-## Menu
+What each family gets:
 
-| Option | Action |
-|---|---|
-| 1 | Install LibreWolf (winget) |
-| 2 | Install Helium (winget, falls back to GitHub release) |
-| 3 | Install Tor Browser (winget) |
-| 4 | Install all three |
-| 5 | Install Brave |
-| 6 | Debloat Brave |
-| 7 | Debloat Edge (empty list for now) |
-| 8 | Debloat Firefox |
-| 9 | Debloat all |
-| 10 | Undo all debloat policies |
-| 0 | Exit |
+Browser	Method	Extras
+Brave	registry policies (your list)	no extensions (Shields)
+Edge	registry policies (default list, editable)	uBlock Origin Lite, Privacy Badger, ClearURLs
+Chrome	registry policies, WebRTC IP leak policy, Privacy Sandbox off	same extensions
+Vivaldi	registry policies, WebRTC policy	turn on its tracker blocker manually (see below)
+Firefox / Zen	distribution\policies.json (your list)	uBlock Origin, Privacy Badger, CanvasBlocker, ClearURLs, fingerprinting protection pref
 
-Comma-separated choices work, e.g. `1,3,6`.
+Vivaldi: policies can't enable its tracker blocker. Settings > Privacy > Tracker and Ad Blocking > Block Trackers and Ads.
 
-## Keep-data prompt
+Chrome can't be made truly private. This only reduces tracking via policies and extensions.
 
-Every debloat asks: `Keep sign-ins / saved logins / sync? [y/N]`
+Backups
 
-- **N** (default): full lockdown.
-- **Y**: drops the policies that block logins/sync for that browser:
-  - Brave: `SyncDisabled`
-  - Firefox: `SanitizeOnShutdown`, `PasswordManagerEnabled`, `OfferToSaveLogins`, `DisableFirefoxAccounts`, `DisableFormHistory`
-  - Edge: `SyncDisabled`
+Before the first change in a run, the current state is saved to:
 
-Edit `$KeepDataKeys` in the script to change this.
+Downloads\BrowserThingz-Backup\<yyyyMMdd-HHmmss>\
 
-## What gets changed
+Menu option 5 restores it (including "this key did not exist before" -> removes it). Note: Undo removes the whole vendor policy key (for example HKLM\SOFTWARE\Policies\Google\Chrome). If your PC has other policies there (work/Intune), restore from backup.
 
-- **Brave / Edge:** registry policies under `HKLM:\SOFTWARE\Policies\BraveSoftware\Brave` and `HKLM:\SOFTWARE\Policies\Microsoft\Edge`. Browser shows "managed by your organization". Normal.
-- **Firefox:** `distribution\policies.json` in the Firefox install folder. Check `about:policies` to confirm.
-- Undo (option 10) removes all of the above.
+Unattended
+powershell
+# local
+.\Setup.ps1 -Install LibreWolf,Tor,Zen -Debloat Brave,Firefox -WipeOnClose
+.\Setup.ps1 -Debloat all -NoExtensions -PasswordManager KeePassXC
+.\Setup.ps1 -Status
+.\Setup.ps1 -Undo
 
-## Requirements
+# remote
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/khan-debug/BrowserThingz/refs/heads/main/Setup.ps1))) -Install all
 
-- Windows 10/11, PowerShell 5.1+
-- winget (App Installer from Microsoft Store) for installs
-- Admin rights
+Names: LibreWolf Helium Tor Mullvad Zen Ungoogled Vivaldi Brave Firefox Chrome KeePassXC (Debloat also Edge). -PasswordManager: Bitwarden (default) ProtonPass 1Password KeePassXC None.
 
-## Notes
-
-- Helium winget ID and silent flag are unverified. If Helium install fails, install manually from its releases page.
-- Firefox policy `SanitizeOnShutdown` wipes history, cookies and sessions on every close unless you answer Y to keep-data.
-- Pin to a commit hash in the URL instead of `main` if you want a fixed version.
+Notes
+Unverified from memory: Helium winget ID and silent flag, Zen/Mullvad/Ungoogled package IDs, extension IDs, and some Edge/Chrome policy names. Check chrome://policy, edge://policy, about:policies, chrome://extensions after a restart.
+Helium GitHub fallback verifies the SHA256 digest when GitHub publishes one.
+A log is written to %TEMP%\BrowserThingz-*.log.
+Browsers show "managed by your organization" while policies are active. That is normal.
+Pin a commit hash in the URL instead of main for a fixed version.

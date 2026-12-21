@@ -1,10 +1,7 @@
-<p align="center">
-  <img src="assets/Logo.png" alt="BrowserThingz" width="160">
-</p>
-
-<h1 align="center">BrowserThingz</h1>
-
-# BrowserThingz
+<h1 align="center">
+  <img src="assets/logo.png" alt="" height="72" align="middle">
+  &nbsp;BrowserThingz
+</h1>
 
 Install private browsers, harden/debloat the rest, pick a password manager. One menu tool for **Windows** and **Linux** (Fedora, Ubuntu/Debian, Arch).
 
